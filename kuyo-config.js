@@ -1,9 +1,6 @@
-/* KUYO public configuration — no credentials or API secrets here.
-   Enter the Xano base URL shown for the KUYO (#53) API group, e.g.
-   https://YOUR-XANO-HOST/api:YOUR-GROUP-ID
-   This is not the old curriculum API group URL. */
+/* KUYO public API configuration. Never store private keys here. */
 window.KUYO_CONFIG = Object.freeze({
-  apiBaseUrl: "",
+  apiBaseUrl: "https://x58r-xped-p4y6.n7e.xano.io/api:aL0cPuSy",
   gradeApiUrl: "https://x8ki-letl-twmt.n7.xano.io/api:CmKpHsJg/la_grade_level",
   trialSessionsPerChild: 5
 });
