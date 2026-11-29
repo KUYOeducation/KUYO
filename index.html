@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7eb">
+<meta name="description" content="KUYO is a warm, welcoming place for children to learn and grow at their own pace.">
+<title>KUYO — A happy place to learn</title>
+<style>
+:root{--cream:#fff7eb;--cream-deep:#f8efdd;--green:#355e49;--green-dark:#294b3b;--sage:#e2ecdd;--ink:#2f493b;--muted:#65786c;--peach:#f5c7a7;--line:#e3e7dc;--shadow:0 18px 50px rgba(54,72,48,.1);font-family:ui-rounded,"Trebuchet MS",system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;background:#f2eee5}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #d99b61;outline-offset:3px}
+.site{min-height:100svh;max-width:450px;margin:auto;background:var(--cream);position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.site:before{content:"";position:absolute;width:360px;height:360px;border-radius:50%;background:#fcebd6;right:-245px;top:55px;pointer-events:none}
+.site:after{content:"";position:absolute;width:290px;height:290px;border-radius:50%;background:#eaf1e3;left:-230px;bottom:85px;pointer-events:none}
+.view{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column;padding:max(22px,env(safe-area-inset-top)) 25px max(22px,env(safe-area-inset-bottom));animation:enter .48s cubic-bezier(.2,.72,.16,1)}
+.view[hidden]{display:none}.top{display:flex;align-items:center;justify-content:space-between;min-height:42px;gap:12px}
+.brand{display:inline-flex;align-items:center;gap:9px;font-size:26px;letter-spacing:.065em;font-weight:850;color:var(--green);line-height:1}
+.brand-mark{width:29px;height:29px;display:block}.top-link{border:0;padding:9px 4px;background:none;color:var(--green);font-size:14px;font-weight:750}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding-top:20px;padding-bottom:20px}
+.art{width:min(100%,390px);align-self:center;filter:drop-shadow(0 12px 18px rgba(75,91,53,.09))}
+.hero h1{font-size:clamp(31px,8.6vw,41px);line-height:1.12;letter-spacing:-.038em;text-align:center;margin:5px 0 0;color:var(--green-dark);font-weight:850}
+.hero p{margin:0 auto;text-align:center;max-width:315px;font-size:16px;line-height:1.65;color:#63776b}
+.primary{background:var(--green);color:white;border:0;border-radius:50px;min-height:58px;padding:15px 23px;font-weight:800;font-size:16px;width:100%;display:flex;align-items:center;justify-content:center;gap:13px;box-shadow:0 9px 18px rgba(53,94,73,.19);transition:background .2s,transform .2s}
+.primary:hover{background:var(--green-dark);transform:translateY(-1px)}.primary svg{width:19px;height:19px}
+.footnote{display:flex;align-items:center;justify-content:center;gap:6px;color:#6d8071;text-align:center;font-size:12px;line-height:1.5;margin:13px auto 0}
+.footnote svg{width:14px;height:14px;flex:none}.back{border:0;background:#e9eee4;width:41px;height:41px;border-radius:50%;color:var(--green);display:grid;place-items:center}
+.back svg{width:20px;height:20px}.top .brand{font-size:23px}
+.form-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:25px 0 16px}
+.kicker{color:#9a6c4d;text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:850;margin:0 0 14px}
+.form-wrap h2{color:var(--green-dark);font-size:clamp(28px,7.9vw,36px);letter-spacing:-.035em;line-height:1.15;margin:0 0 12px}
+.intro{font-size:15px;line-height:1.6;color:var(--muted);margin:0 0 29px}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:17px}.field label{color:#3d5d4a;font-size:13px;font-weight:800}
+.field input{width:100%;height:53px;background:white;border:1px solid #dfe5d9;border-radius:15px;color:var(--ink);padding:0 15px;font-size:15px}
+.field input::placeholder{color:#9da99e}.password-wrap{position:relative}.password-wrap input{padding-right:72px}
+.show-pass{position:absolute;right:9px;top:8px;padding:10px 9px;border:0;background:transparent;color:#567360;font-size:12px;font-weight:750}
+.form-action{margin-top:7px}.legal{font-size:12px;line-height:1.55;color:var(--muted);text-align:center;margin:16px 0 0}
+.small-link{border:0;background:none;color:var(--green);font-size:13px;font-weight:800;padding:10px}
+.inline-nav{text-align:center;margin-top:17px;color:var(--muted);font-size:13px}.inline-nav .small-link{padding:2px}
+.notice{margin-top:14px;border-radius:14px;padding:12px 14px;background:#eaf0e7;border:1px solid #c9d9c8;color:#3b5c45;font-size:13px;line-height:1.5}
+.notice[hidden]{display:none}.view--form .footnote{margin-top:auto;padding-top:13px}
+@keyframes enter{from{opacity:0;transform:translateX(13px)}to{opacity:1;transform:translateX(0)}}
+@media(min-width:600px){body{padding:18px}.site{border-radius:30px;min-height:calc(100svh - 36px)}.view{min-height:calc(100svh - 36px)}}
+@media(max-height:740px){.hero{padding-top:5px;padding-bottom:10px;gap:8px}.art{max-width:290px}.hero h1{font-size:30px}.hero p{font-size:14px}.form-wrap{justify-content:flex-start;padding-top:30px}.field{margin-bottom:13px}}
+@media(prefers-reduced-motion:reduce){.view{animation:none}.primary{transition:none}}
+</style>
+</head>
+<body>
+<main class="site">
+<section class="view" id="welcome" aria-labelledby="welcome-title">
+<header class="top">
+<div class="brand"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 32 32"><path fill="#e99f76" d="M6 17c-2-7 3-11 9-7 5-8 13-5 12 3-1 9-12 12-18 9z"/><path fill="#426f52" d="M7 23c7-13 14-11 18-17 2 10-6 18-18 17z"/><path d="M12 22c4-6 7-9 12-13" stroke="#fff7eb" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>KUYO</div>
+<button class="top-link" type="button" data-go="signin">Sign in</button>
+</header>
+<div class="hero">
+<svg class="art" viewBox="0 0 400 330" role="img" aria-label="Illustration of two children happily exploring a book together">
+<defs><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#fce8ce"/><stop offset="1" stop-color="#f7ddbd"/></linearGradient></defs>
+<ellipse cx="199" cy="286" rx="173" ry="27" fill="#dbe8d2"/>
+<path d="M45 253C25 200 59 135 107 123c34-67 146-80 200-16 54-1 74 64 51 121-12 34-68 58-145 60-86 2-140-5-168-35z" fill="url(#ground)"/>
+<circle cx="75" cy="87" r="9" fill="#e6bc83"/><path d="m75 74 4 13-4 14-4-14z" fill="#fff7eb"/>
+<path d="m305 54 5 8 9 2-7 6 1 9-8-5-8 5 2-9-6-6 9-2z" fill="#efb879"/>
+<path d="m345 150 3 7 8 2-6 5 1 8-6-4-6 4 1-8-6-5 8-2z" fill="#c0d0a6"/>
+<path d="M65 248c-21-24-14-49 8-54-3 28 19 29 24 57" fill="#8cae84"/>
+<path d="M57 251c-27-29-14-48 2-45 1 19 8 26 27 45" fill="#aec59e"/>
+<path d="M324 248c13-22 8-45-7-48 2 20-8 32-13 48" fill="#8cae84"/>
+<path d="M342 249c22-18 16-36 0-38-2 15-12 27-25 37" fill="#b1c8a0"/>
+<!-- left child -->
+<path d="M96 209c7-29 19-42 48-42 33 0 47 22 48 56l-17 47-71-3z" fill="#dc8b65"/>
+<rect x="133" y="157" width="17" height="20" rx="8" fill="#bd7857"/>
+<ellipse cx="142" cy="129" rx="39" ry="43" fill="#c98d68"/>
+<path d="M103 133c-17-35 10-65 42-66 39 1 48 34 37 68-3-23-13-31-22-33-17 10-35 10-51 4z" fill="#383d32"/>
+<path d="M110 103c-9-8-12-22-5-31 7 10 13 14 26 14" fill="#383d32"/>
+<path d="M125 133c4-4 8-4 12 0M150 133c4-4 8-4 12 0" stroke="#393b2e" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+<path d="M139 145q7 7 14 0" stroke="#985d43" stroke-width="2" stroke-linecap="round" fill="none"/>
+<ellipse cx="114" cy="142" rx="7" ry="4" fill="#e3a081" opacity=".5"/>
+<path d="M119 182c13 5 24 10 35 22" stroke="#c98d68" stroke-width="12" stroke-linecap="round" fill="none"/>
+<!-- right child -->
+<path d="M215 210c4-29 24-44 52-44 35 0 49 26 51 60l-7 44-89-1z" fill="#81a9a5"/>
+<rect x="261" y="156" width="17" height="20" rx="8" fill="#bd7857"/>
+<ellipse cx="267" cy="127" rx="39" ry="44" fill="#d6a079"/>
+<path d="M229 124c-12-44 11-67 47-65 24 1 42 21 34 63-4-18-11-30-25-35-14 11-36 13-56 12z" fill="#383d32"/>
+<circle cx="292" cy="62" r="18" fill="#383d32"/>
+<path d="M248 132q6-6 12 0M276 132q6-6 12 0" stroke="#3c3d33" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+<path d="M258 145q9 8 18 0" stroke="#995f47" stroke-width="2" stroke-linecap="round" fill="none"/>
+<ellipse cx="296" cy="142" rx="7" ry="4" fill="#eab18c" opacity=".5"/>
+<path d="M284 181c-12 2-22 8-34 21" stroke="#d6a079" stroke-width="12" stroke-linecap="round" fill="none"/>
+<!-- book -->
+<path d="M190 201c-22-21-47-26-75-19l9 61c32-7 51 2 75 17 24-15 43-24 75-17l9-61c-28-7-53-2-75 19z" fill="#fff9ec" stroke="#e7d5b8" stroke-width="2"/>
+<path d="M199 260v-58" stroke="#d4c6b4" stroke-width="3"/>
+<path d="M132 198c17-3 35 3 48 13m-44-1c16-2 27 3 43 12m-39-1c14-1 26 4 38 11" stroke="#d6b99e" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M217 211c16-10 31-15 47-13m-47 24c16-9 29-14 43-12m-43 23c13-7 25-11 39-12" stroke="#d6b99e" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M199 260c-28-12-51-16-77-11l-4-9c32-5 53 2 81 17 27-15 49-22 81-17l-4 9c-26-5-49-1-77 11z" fill="#e9bb7e"/>
+<ellipse cx="198" cy="282" rx="135" ry="11" fill="#bfd2b2" opacity=".6"/>
+<path d="m183 81 6-15 6 15 15 6-15 6-6 15-6-15-15-6z" fill="#f0c38f"/>
+<circle cx="329" cy="104" r="5" fill="#e39b71"/>
+</svg>
+<h1 id="welcome-title">A happy place to<br>learn and grow.</h1>
+<p>A little learning every day, with encouragement every step of the way.</p>
+</div>
+<footer>
+<button type="button" class="primary" data-go="signup">Let's Get Started <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<p class="footnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Made for curious young minds.</p>
+</footer>
+</section>
+<section class="view view--form" id="signup" aria-labelledby="signup-title" hidden>
+<header class="top"><button type="button" class="back" aria-label="Back to welcome" data-go="welcome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button><div class="brand">KUYO</div><button type="button" class="top-link" data-go="signin">Sign in</button></header>
+<div class="form-wrap">
+<p class="kicker">A little beginning</p><h2 id="signup-title">Let's get to know you.</h2><p class="intro">First, a little about you. Then we'll help your child get started.</p>
+<form id="signup-form">
+<div class="field"><label for="signup-name">Your name</label><input id="signup-name" name="name" autocomplete="name" placeholder="What should we call you?" required maxlength="100"></div>
+<div class="field"><label for="signup-email">Email address</label><input id="signup-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required maxlength="254"></div>
+<div class="field"><label for="signup-password">Create password</label><div class="password-wrap"><input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Choose a secure password" minlength="8" required><button type="button" class="show-pass" data-password="signup-password" aria-label="Show password">Show</button></div></div>
+<button class="primary form-action" type="submit">Continue <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<div class="notice" id="signup-notice" role="status" hidden></div>
+</form>
+<p class="legal">Account creation will be connected to KUYO's secure parent registration service. Terms and privacy consent will be presented before registration is enabled.</p>
+<p class="inline-nav">Already part of KUYO? <button class="small-link" type="button" data-go="signin">Sign in</button></p>
+</div><p class="footnote">A warm welcome for the whole family.</p>
+</section>
+<section class="view view--form" id="signin" aria-labelledby="signin-title" hidden>
+<header class="top"><button type="button" class="back" aria-label="Back to welcome" data-go="welcome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button><div class="brand">KUYO</div><span style="width:41px"></span></header>
+<div class="form-wrap">
+<p class="kicker">Welcome back</p><h2 id="signin-title">Lovely to see you again.</h2><p class="intro">Let's get you back to your family's learning journey.</p>
+<form id="signin-form">
+<div class="field"><label for="signin-email">Email address</label><input id="signin-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></div>
+<div class="field"><label for="signin-password">Password</label><div class="password-wrap"><input id="signin-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required><button type="button" class="show-pass" data-password="signin-password" aria-label="Show password">Show</button></div></div>
+<button class="primary form-action" type="submit">Sign in <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<div class="notice" id="signin-notice" role="status" hidden></div>
+</form>
+<p class="inline-nav">New to KUYO? <button type="button" class="small-link" data-go="signup">Create an account</button></p>
+</div><p class="footnote">A familiar place to return to.</p>
+</section>
+</main>
+<script>
+(()=>{'use strict';
+const ids=['welcome','signup','signin'];
+function navigate(id){if(!ids.includes(id))return;for(const key of ids){const section=document.getElementById(key);section.hidden=key!==id;}history.replaceState(null,'','#'+id);window.scrollTo({top:0,behavior:'instant'});}
+document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.go)));
+document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{const field=document.getElementById(button.dataset.password);const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',(visible?'Hide':'Show')+' password');}));
+for(const key of ['signup','signin']){document.getElementById(key+'-form').addEventListener('submit',event=>{event.preventDefault();const notice=document.getElementById(key+'-notice');notice.textContent='This screen is ready for testing, but secure '+(key==='signup'?'registration':'sign-in')+' is not connected yet. Nothing has been submitted or saved.';notice.hidden=false;});}
+const initial=location.hash.slice(1);if(ids.includes(initial))navigate(initial);
+})();
+</script>
+</body>
+</html>
