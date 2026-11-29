@@ -304,6 +304,13 @@ async function formSubmit(e){
 }
 function click(e){
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.password){
+   const field=$(b.dataset.password);if(!field)return;
+   const reveal=field.type==='password';field.type=reveal?'text':'password';
+   b.textContent=reveal?'Hide':'Show';
+   b.setAttribute('aria-label',reveal?'Hide password':'Show password');
+   return;
+ }
  if(b.dataset.nav){
  e.preventDefault();
  const id=b.dataset.nav;
