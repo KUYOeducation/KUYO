@@ -3,7 +3,7 @@
 const CONFIG=window.KUYO_CONFIG||{};
 let API=(CONFIG.apiBaseUrl||localStorage.getItem('kuyo_api_base')||'').replace(/\/+$/,'');
 const TRIAL=Number(CONFIG.trialSessionsPerChild)||5;
-const state={token:localStorage.getItem('kuyo_parent_token')||'',user:null,children:[],subscription:null,seats:[],grades:[],mobile:sessionStorage.getItem('kuyo_verification_mobile')||'',invite:sessionStorage.getItem('kuyo_pending_invitation')||'',busy:false,invitationUrl:''};
+const state={token:localStorage.getItem('kuyo_parent_token')||'',user:null,children:[],subscription:null,seats:[],grades:[],mobile:sessionStorage.getItem('kuyo_verification_mobile')||'',invite:sessionStorage.getItem('kuyo_pending_invitation')||'',testCode:sessionStorage.getItem('kuyo_test_verification_code')||'',busy:false,invitationUrl:''};
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pretty=(value)=>value?String(value).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):'Pending';
@@ -49,11 +49,15 @@ function showVerificationCode(data){
  if(/^\d{6}$/.test(code)){
    display.textContent=code;
    input.value=code;
+   state.testCode=code;
+   sessionStorage.setItem('kuyo_test_verification_code',code);
    box.hidden=false;
    $('verify-code-unavailable').hidden=true;
  }else{
    display.textContent='';
    input.value='';
+   state.testCode='';
+   sessionStorage.removeItem('kuyo_test_verification_code');
    box.hidden=true;
    $('verify-code-unavailable').hidden=false;
  }
@@ -141,7 +145,7 @@ function createScreens(){
  formview('account',h(),'<div id="account-body"></div>');
  const alert=document.createElement('div');alert.id='app-alert';alert.hidden=true;alert.style.position='fixed';alert.style.bottom='18px';alert.style.left='50%';alert.style.transform='translateX(-50%)';alert.style.width='min(410px,calc(100vw - 35px))';alert.style.zIndex='99';alert.style.boxShadow='0 12px 28px rgba(0,0,0,.16)';document.body.appendChild(alert);
 }
-async function startSession(token){state.token=token;localStorage.setItem('kuyo_parent_token',token);sessionStorage.removeItem('kuyo_verification_mobile');await loadGrades();await refreshFamily();navigate(state.invite?'acceptinvite':state.children.length?'home':'childadd');if(!state.children.length)await openChildAdd();}
+async function startSession(token){state.token=token;localStorage.setItem('kuyo_parent_token',token);sessionStorage.removeItem('kuyo_verification_mobile');sessionStorage.removeItem('kuyo_test_verification_code');state.mobile='';state.testCode='';await loadGrades();await refreshFamily();navigate(state.invite?'acceptinvite':state.children.length?'home':'childadd');if(!state.children.length)await openChildAdd();}
 function signout(){state.token='';state.user=null;state.children=[];state.subscription=null;state.seats=[];localStorage.removeItem('kuyo_parent_token');navigate('welcome');}
 async function callSafe(fn,errorId){if(state.busy)return;try{setBusy(true);await fn();}catch(err){showError(errorId,err);}finally{setBusy(false);}}
 async function handleSubmit(e){
@@ -187,8 +191,14 @@ async function init(){
  document.querySelector('#signup .legal').textContent='KUYO uses mobile verification to protect your account. We will add the final privacy and consent documents before public launch.';
  const initial=location.hash.replace('#','');
  if(state.token){try{await loadGrades();await refreshFamily();navigate(state.invite?'acceptinvite':'home');}catch(err){if(/auth|token|unauthorized|expired|active/i.test(err.message)){signout();}else{navigate('home');notify('We could not load your family information: '+err.message,true);}}}
+ else if(state.mobile && !['signin','signup','setup'].includes(initial)){
+   $('verify-number').textContent=state.mobile;
+   if(state.testCode)showVerificationCode({test_code:state.testCode});
+   navigate('verify');
+ }
+ else if(initial==='verify')navigate('signup');
  else if(['signin','signup','welcome','setup'].includes(initial))navigate(initial);
- else if(state.invite)navigate('welcome');else navigate('welcome');
+ else navigate('welcome');
 }
 init();
 })();
