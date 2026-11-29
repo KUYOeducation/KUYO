@@ -3,7 +3,7 @@
 const cfg=window.KUYO_CONFIG||{},base=String(cfg.apiBaseUrl||'').replace(/\/+$/,'');
 const $=id=>document.getElementById(id);
 const read=(k,store=sessionStorage)=>store.getItem(k)||'';
-const state={token:read('kuyo_parent_token',localStorage),mobile:read('kuyo_verification_mobile'),code:read('kuyo_test_verification_code'),invite:read('kuyo_pending_invitation'),user:null,children:[],subscription:null,seats:[],grades:[],selectedChild:null,shareLink:'',busy:false};
+const state={token:read('kuyo_parent_token',localStorage),mobile:read('kuyo_verification_mobile'),code:read('kuyo_test_verification_code'),invite:read('kuyo_pending_invitation'),user:null,children:[],subscription:null,seats:[],grades:[],selectedChild:null,shareLink:'',busy:false,planSyncing:false,lastSyncKey:''};
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=v=>String(v||'').replace(/_/g,' ').replace(/\b[a-z]/g,s=>s.toUpperCase());
 const firstName=u=>String(u?.full_name||u?.name||'').trim().split(/\s+/)[0]||'there';
@@ -67,7 +67,7 @@ function view(id,html){
 function navigate(id){
  if(id==='childadd')setTimeout(loadGrades,0);
  if(id==='home')renderHome();
- if(id==='subscription')renderSubscription();
+ if(id==='subscription'){renderSubscription();void syncPlanChildrenOnView();}
  if(id==='invites')renderInvites();
  if(id==='acceptinvite')renderAccept();
  if(id==='account')renderAccount();
@@ -128,24 +128,33 @@ function renderHome(){
  $('home-content').innerHTML=html;
 }
 function renderSubscription(){
- let html=heading('Family plan','Your subscription','One plan can cover multiple children while keeping their learning private.');
+ let html=heading('Family plan','Your subscription','One family plan for your children, with each child’s learning kept private.');
  if(!state.subscription){
- html+='<div class="sheet"><h3>Set up a family plan</h3><p>Set up your subscription now. You can choose pricing and payment when KUYO launches billing.</p><div style="margin-top:16px"><button class="action" data-task="create-plan">Create family plan</button></div></div>';
+ html+='<div class="sheet"><h3>Your family plan</h3><p>Your children are already part of your family account. A plan lets you manage their subscription together.</p><div style="margin-top:16px"><button class="action" data-task="create-plan">Create family plan</button></div></div>';
  }else{
  const s=state.subscription,cap=s.max_children||8;
  html+='<div class="sheet sheet--soft"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Family subscription</h3><span class="tag '+(s.status==='pending'?'tag--pending':'')+'">'+E(capitalStatus(s.status))+'</span></div>';
- html+='<div class="separator"></div><div class="row-detail"><span>Children on plan</span><b>'+state.seats.length+' of '+E(cap)+'</b></div><div class="row-detail"><span>Billing</span><b>Monthly</b></div></div>';
- html+='<div class="section-heading"><h3>Included children</h3></div>';
- if(state.seats.length){for(const seat of state.seats){
- const child=state.children.find(x=>sid(x)===Number(seat.student_id));
- html+='<div class="sheet" style="margin-bottom:10px"><div class="child-top"><div class="child-avatar" style="width:43px;height:43px;border-radius:13px;font-size:16px">✓</div><div class="child-main"><h3 style="font-size:14px">'+E(child?childName(child):'Student '+seat.student_id)+'</h3><small>'+E(capitalStatus(seat.status))+'</small></div></div></div>';
- }}
- else html+='<div class="sheet"><p>Your family plan is ready. Add children to it when you’re ready.</p></div>';
- const eligible=state.children.filter(c=>!seatFor(sid(c)));
- if(eligible.length)html+='<div style="margin-top:13px"><button class="action action-light" data-task="add-all-seats">Add '+(eligible.length===1?'your child':'your children')+' to this plan</button></div>';
- html+='<div style="margin-top:11px">'+btn('Invite another parent','invites','action action-light')+'</div>';
+ html+='<div class="separator"></div><div class="row-detail"><span>Children included</span><b>'+state.seats.length+' of '+E(cap)+'</b></div><div class="row-detail"><span>Billing</span><b>Monthly</b></div></div>';
+ html+='<div class="section-heading"><h3>Your children</h3></div>';
+ const shown=new Set();
+ for(const g of state.children){
+ const id=sid(g),seat=seatFor(id);if(!Number.isFinite(id)||id<=0)continue;shown.add(id);
+ const label=seat?capitalStatus(seat.status):state.planSyncing?'Adding to plan…':'Not included yet';
+ const indicator=seat?'✓':'·';
+ html+='<div class="sheet" style="margin-bottom:10px"><div class="child-top"><div class="child-avatar" style="width:43px;height:43px;border-radius:13px;font-size:16px">'+indicator+'</div><div class="child-main"><h3 style="font-size:14px">'+E(childName(g))+'</h3><small>'+E(label)+'</small></div></div>';
+ if(!seat&&!state.planSyncing)html+='<div style="margin-top:12px"><button type="button" class="action action-light action-mini" data-task="add-seat" data-id="'+E(id)+'">Include in subscription</button></div>';
+ html+='</div>';
  }
- html+='<p class="small-footer">Subscription payments will be available when billing launches.</p>';
+ for(const seat of state.seats){
+ const id=Number(seat.student_id);if(shown.has(id))continue;
+ // A payer may cover a child whose guardian is another parent. Do not expose that child’s private profile.
+ html+='<div class="sheet" style="margin-bottom:10px"><div class="child-top"><div class="child-avatar" style="width:43px;height:43px;border-radius:13px;font-size:16px">✓</div><div class="child-main"><h3 style="font-size:14px">Student '+E(id)+'</h3><small>Included · '+E(capitalStatus(seat.status))+'</small></div></div></div>';
+ }
+ if(!state.children.length&&!state.seats.length)html+='<div class="sheet"><p>Children you add to your family will appear here.</p></div>';
+ if(state.planSyncing)html+='<p class="note">Updating your family plan…</p>';
+ html+='<div style="margin-top:13px">'+btn('Invite another parent','invites','action action-light')+'</div>';
+ }
+ html+='<p class="small-footer">Pricing and payment will be available when subscriptions launch.</p>';
  $('subscription-content').innerHTML=html;
 }
 function capitalStatus(value){return cap(value||'pending')}
@@ -213,11 +222,40 @@ function signOut(){
  state.token='';state.user=null;state.children=[];state.subscription=null;state.seats=[];
  localStorage.removeItem('kuyo_parent_token');navigate('welcome');
 }
+async function syncPlanChildrenOnView(){
+ if(!state.subscription||state.planSyncing)return;
+ const remaining=state.children.filter(g=>{const id=sid(g);return Number.isFinite(id)&&id>0&&!seatFor(id);});
+ if(!remaining.length)return;
+ const signature=state.subscription.id+':'+remaining.map(g=>sid(g)).sort((a,b)=>a-b).join(',');
+ if(state.lastSyncKey===signature)return;
+ state.lastSyncKey=signature;
+ state.planSyncing=true;renderSubscription();
+ const failed=[];
+ try{
+ for(const child of remaining){
+   try{await request('parent/subscription_child_add',{method:'POST',body:{student_id:sid(child)}});}
+   catch(err){failed.push(childName(child)+': '+err.message);}
+ }
+ await loadFamily();
+ }catch(err){failed.push(err.message);}
+ finally{
+   state.planSyncing=false;
+   renderSubscription();
+   if(failed.length)notice('Some children could not be included automatically. Their names remain visible, so you can review them.',true);
+ }
+}
+async function addOneSeat(id){
+ if(!state.subscription)throw Error('A family subscription is required.');
+ if(seatFor(id))return;
+ await request('parent/subscription_child_add',{method:'POST',body:{student_id:id}});
+ await loadFamily();renderSubscription();
+}
 async function createPlan(){
  if(state.subscription)return;
  await request('parent/subscription_create',{method:'POST',body:{}});
  await loadFamily();
  if(!state.subscription)throw Error('Your plan was created, but could not be loaded. Please reopen the subscription page.');
+ await syncPlanChildrenOnView();
 }
 async function addAllSeats(){
  const remaining=state.children.filter(x=>!seatFor(sid(x)));
@@ -254,6 +292,7 @@ async function task(btn){
  $('verify-error').hidden=true;
  },'verify-error');
  if(name==='create-plan')return withBusy(async()=>{await createPlan();renderSubscription();},'global-toast');
+ if(name==='add-seat')return withBusy(async()=>{await addOneSeat(Number(btn.dataset.id));},'global-toast');
  if(name==='add-all-seats')return withBusy(addAllSeats,'global-toast');
  if(name==='invite')return withBusy(createInvite,'global-toast');
 }
@@ -291,6 +330,7 @@ async function formSubmit(e){
  const r=await request('parent/child_add',{method:'POST',body:{display_name,grade_level_id,request_key}});
  if(r?.success===false)throw Error('Your child could not be added.');
  await loadFamily();
+ if(state.subscription){const child=state.children.find(g=>childName(g)===display_name&&!seatFor(sid(g)));if(child){try{await addOneSeat(sid(child));}catch{ /* Child is saved; family plan can be reconciled from the subscription screen. */ }}}
  if(state.invite)navigate('acceptinvite');else navigate('home');
  },'child-error');
  if(id==='token-form'){state.invite=$('invite-token').value.trim();sessionStorage.setItem('kuyo_pending_invitation',state.invite);navigate('acceptinvite');return;}
