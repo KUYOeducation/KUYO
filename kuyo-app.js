@@ -1,7 +1,7 @@
 /* KUYO parent onboarding — frontend, Xano is authoritative for accounts and child access. */
 (()=>{'use strict';
 const CONFIG=window.KUYO_CONFIG||{};
-let API=(localStorage.getItem('kuyo_api_base')||CONFIG.apiBaseUrl||'').replace(/\/+$/,'');
+let API=(CONFIG.apiBaseUrl||localStorage.getItem('kuyo_api_base')||'').replace(/\/+$/,'');
 const TRIAL=Number(CONFIG.trialSessionsPerChild)||5;
 const state={token:localStorage.getItem('kuyo_parent_token')||'',user:null,children:[],subscription:null,seats:[],grades:[],mobile:sessionStorage.getItem('kuyo_verification_mobile')||'',invite:sessionStorage.getItem('kuyo_pending_invitation')||'',busy:false,invitationUrl:''};
 const $=id=>document.getElementById(id);
