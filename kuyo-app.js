@@ -25,8 +25,21 @@ async function api(path,{method='GET',body=null,auth=true}={}){
  let response;
  try{response=await fetch(API+'/'+path.replace(/^\/+/,'') ,opts);}catch{throw Error('Could not reach KUYO. Please check your connection and the Xano API URL.');}
  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{throw Error('The KUYO server returned an unreadable response.');}
- if(!response.ok||data?.code?.startsWith('ERROR')||data?.success===false){throw Error(data?.message||data?.error||('Request failed ('+response.status+').'));}
+ if(!response.ok||data?.code?.startsWith('ERROR')||data?.success===false){const err=new Error(data?.message||data?.error||('Request failed ('+response.status+').'));err.status=response.status;err.code=data?.code||'';err.route=path;throw err;}
  return data;
+}
+async function verificationApi(type,body){
+ const routes=['auth/mobile_verification_'+type,'_auth/mobile_verification_'+type];
+ let notFound=null;
+ for(const path of routes){
+   try{return await api(path,{method:'POST',body,auth:false});}
+   catch(err){
+     if(err.status===404||err.code==='ERROR_CODE_NOT_FOUND'){notFound=err;continue;}
+     throw err;
+   }
+ }
+ const err=new Error('The verification endpoint was not found in the configured KUYO Xano API group. Checked /'+routes.join(' and /')+'. Please copy the full API request URL from Xano so we can connect it exactly.');
+ err.code='VERIFICATION_ROUTE_NOT_FOUND';err.cause=notFound;throw err;
 }
 function bodyList(data){if(Array.isArray(data))return data;if(Array.isArray(data?.items))return data.items;if(Array.isArray(data?.children))return data.children;if(Array.isArray(data?.records))return data.records;return [];}
 const student=g=>g?g._la_student||g.student||g:{};
@@ -124,11 +137,11 @@ async function handleSubmit(e){
  const data=await api('auth/signup',{method:'POST',body:{full_name,mobile_number,password},auth:false});
  state.mobile=mobile_number;sessionStorage.setItem('kuyo_verification_mobile',mobile_number);$('verify-number').textContent=mobile_number;
  navigate('verify');$('verify-error').hidden=true;
- try{await api('_auth/mobile_verification_request',{method:'POST',body:{mobile_number},auth:false});}
+ try{await verificationApi('request',{mobile_number});}
  catch(error){showError('verify-error',Error('Your account was created, but the verification code was not requested: '+error.message+' Use Request a new code to retry.'));}
  },'signup-notice');
  if(form.id==='signin-form')return callSafe(async()=>{const mobile_number=$('signin-email').value.trim(),password=$('signin-password').value;const data=await api('auth/login',{method:'POST',body:{mobile_number,password},auth:false});const token=data.authToken||data.auth_token||data.token;if(!token)throw Error('Login succeeded but Xano did not return an authentication token.');state.mobile=mobile_number;await startSession(token);},'signin-notice');
- if(form.id==='verify-form')return callSafe(async()=>{if(!state.mobile)throw Error('Mobile number missing. Return to signup first.');const data=await api('_auth/mobile_verification_confirm',{method:'POST',body:{mobile_number:state.mobile,verification_code:$('verify-code').value.trim()},auth:false});const token=data.authToken||data.auth_token||data.token;if(!token)throw Error('Verification did not return a login token.');await startSession(token);},'verify-error');
+ if(form.id==='verify-form')return callSafe(async()=>{if(!state.mobile)throw Error('Mobile number missing. Return to signup first.');const data=await verificationApi('confirm',{mobile_number:state.mobile,verification_code:$('verify-code').value.trim()});const token=data.authToken||data.auth_token||data.token;if(!token)throw Error('Verification did not return a login token.');await startSession(token);},'verify-error');
  if(form.id==='child-form')return callSafe(async()=>{const display_name=$('child-name').value.trim(),grade_level_id=Number($('grade-level').value);if(!grade_level_id)throw Error('Please select a grade from the KUYO grade directory.');const request_key=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2);await api('parent/child_add',{method:'POST',body:{display_name,grade_level_id,request_key}});await refreshFamily();if(state.invite)navigate('acceptinvite');else navigate('home');},'child-error');
  if(form.id==='invite-token-form'){const token=$('invite-token-entry').value.trim();if(!token)return;state.invite=token;sessionStorage.setItem('kuyo_pending_invitation',token);navigate('acceptinvite');return;}
  if(form.id==='accept-form')return callSafe(async()=>{const student_id=Number($('accept-student').value);if(!student_id||!state.invite)throw Error('Choose a child and provide the invitation.');await api('parent/subscription_invite_accept',{method:'POST',body:{student_id,invitation_token:state.invite}});state.invite='';sessionStorage.removeItem('kuyo_pending_invitation');await refreshFamily();navigate('home');notify('Invitation accepted! Your child has been added to the shared subscription.');},'app-alert');
@@ -139,7 +152,7 @@ async function handleAction(button){
  if(action==='select-child'){sessionStorage.setItem('kuyo_selected_child',button.dataset.studentId);navigate('learn');return;}
  if(action==='begin-learning'){notify('The learning screen is our next build phase. No trial session has been used.');return;}
  if(action==='copy-invite'){try{await navigator.clipboard.writeText(state.invitationUrl);notify('Invitation link copied.');}catch{notify('Copy the invitation link shown above.',true);}return;}
- if(action==='resend-code'){return callSafe(async()=>{await api('_auth/mobile_verification_request',{method:'POST',body:{mobile_number:state.mobile},auth:false});notify('Verification requested. See Xano simulated SMS output during testing.');},'verify-error');}
+ if(action==='resend-code'){return callSafe(async()=>{await verificationApi('request',{mobile_number:state.mobile});notify('Verification requested. See Xano simulated SMS output during testing.');},'verify-error');}
  if(action==='create-subscription'){return callSafe(async()=>{await api('parent/subscription_create',{method:'POST',body:{}});await refreshFamily();renderSubscription();notify('Family subscription created in pending status.');},'app-alert');}
  if(action==='add-seat'){return callSafe(async()=>{await api('parent/subscription_child_add',{method:'POST',body:{student_id:Number(button.dataset.studentId)}});await refreshFamily();navigate('subscriptions');notify('Child added to your subscription.');},'app-alert');}
  if(action==='generate-invite'){return callSafe(async()=>{const data=await api('parent/subscription_invite',{method:'POST',body:{}});const tok=data.invitation_token;if(!tok)throw Error('The server did not return an invitation token.');state.invitationUrl=location.origin+location.pathname+'#invite='+encodeURIComponent(tok);renderInvites();notify('Invitation created. Copy the link and send it privately.');},'app-alert');}
