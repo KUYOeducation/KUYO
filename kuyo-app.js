@@ -1,7 +1,7 @@
 /* KUYO parent onboarding — frontend, Xano is authoritative for accounts and child access. */
 (()=>{'use strict';
 const CONFIG=window.KUYO_CONFIG||{};
-const API=(CONFIG.apiBaseUrl||'').replace(/\/+$/,'');
+let API=(localStorage.getItem('kuyo_api_base')||CONFIG.apiBaseUrl||'').replace(/\/+$/,'');
 const TRIAL=Number(CONFIG.trialSessionsPerChild)||5;
 const state={token:localStorage.getItem('kuyo_parent_token')||'',user:null,children:[],subscription:null,seats:[],grades:[],mobile:sessionStorage.getItem('kuyo_verification_mobile')||'',invite:sessionStorage.getItem('kuyo_pending_invitation')||'',busy:false,invitationUrl:''};
 const $=id=>document.getElementById(id);
@@ -100,6 +100,7 @@ function renderInvites(){
  if(state.invitationUrl)markup+='<div class="panel" style="margin-top:14px"><h3>Invitation link</h3><p>Copy and send this link privately.</p><div class="link-box" id="share-url">'+esc(state.invitationUrl)+'</div><div style="margin-top:13px"><button class="secondary" type="button" data-action="copy-invite">Copy link</button></div></div>';}
  $('invites-body').innerHTML=markup;}
 function createScreens(){
+ formview('setup',h(),'<div class="form-wrap"><p class="kicker">Developer connection</p><h2 class="form-title">Connect KUYO to Xano</h2><p class="intro">Paste the Base URL for your KUYO API group (#53). This is a one-time browser setup for testing.</p><form id="setup-form"><div class="field"><label for="setup-api">KUYO API base URL</label><input type="url" id="setup-api" name="api_base" required placeholder="https://your-host.xano.io/api:YOUR-GROUP-ID"></div><button class="primary" type="submit">Save connection</button></form><div class="subtle-note">Use the KUYO API group URL, not the older curriculum group. This URL is public API routing information, never a private key or token.</div></div>');
  formview('verify',h('<span style="width:41px"></span>'),'<div class="form-wrap"><p class="kicker">One more little step</p><h2 class="form-title">Let’s make sure it’s you.</h2><p class="intro">Enter the verification code for your mobile number. SMS delivery is currently in test mode.</p><p class="helper" id="verify-number"></p><form id="verify-form"><div class="field"><label for="verify-code">Verification code</label><input id="verify-code" type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" required></div><button class="primary" type="submit">Verify & Continue</button></form><div style="margin-top:15px"><button class="secondary" type="button" data-action="resend-code">Request a new code</button></div>'+message('verify-error')+'<p class="helper" style="margin-top:13px">During development, the verification code comes from the simulated SMS output in Xano. Live SMS delivery will be connected later.</p></div>');
  formview('home',h('<button class="icon-btn" type="button" data-go="account" aria-label="My account">⚙</button>',false),'<div id="home-body"></div>');
  formview('childadd',h(),'<div class="form-wrap" style="justify-content:flex-start;padding-top:30px"><p class="kicker">Meet your child</p><h2 class="form-title">Who will be learning with KUYO?</h2><p class="intro">Every child learns a little differently. Let’s get to know yours.</p><form id="child-form"><div class="field"><label for="child-name">Your child’s first name</label><input id="child-name" name="display_name" maxlength="80" autocomplete="off" placeholder="What should KUYO call them?" required></div><div class="field"><label for="grade-level">What grade is your child in?</label><select id="grade-level" name="grade_level_id" required><option value="">Loading grade choices…</option></select></div><button class="primary" type="submit">Add Child</button></form>'+message('child-error')+'<div class="subtle-note">We only need a familiar name and grade to start. Your child’s learning level will be established through their actual work, not assumed from grade alone.</div></div>');
@@ -115,7 +116,8 @@ function signout(){state.token='';state.user=null;state.children=[];state.subscr
 async function callSafe(fn,errorId){if(state.busy)return;try{setBusy(true);await fn();}catch(err){showError(errorId,err);}finally{setBusy(false);}}
 async function handleSubmit(e){
  const form=e.target;if(!form?.id)return;
- if(!['signup-form','signin-form','verify-form','child-form','accept-form','invite-token-form'].includes(form.id))return;e.preventDefault();
+ if(!['signup-form','signin-form','verify-form','child-form','accept-form','invite-token-form','setup-form'].includes(form.id))return;e.preventDefault();
+ if(form.id==='setup-form'){const next=$('setup-api').value.trim().replace(/\/+$/,'');if(!/^https:\/\/[a-z0-9.-]+\/api:[a-zA-Z0-9_-]+$/i.test(next)){showError('app-alert',Error('Enter the base URL shown for your KUYO Xano API group, ending with /api:YOUR-GROUP-ID.'));return;}localStorage.setItem('kuyo_api_base',next);API=next;navigate('welcome');notify('KUYO is configured for this browser. You can now create your parent account.');return;}
  if(form.id==='signup-form')return callSafe(async()=>{
  const full_name=$('signup-name').value.trim(),mobile_number=$('signup-email').value.trim(),password=$('signup-password').value;
  if(!/^\+?[0-9]{10,15}$/.test(mobile_number))throw Error('Enter a valid mobile number, for example 09XXXXXXXXX.');
@@ -147,14 +149,14 @@ function bind(){
  document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{const field=$(button.dataset.password);const show=field.type==='password';field.type=show?'text':'password';button.textContent=show?'Hide':'Show';button.setAttribute('aria-label',(show?'Hide':'Show')+' password');}));
 }
 async function init(){
- storeInviteFromLocation();createScreens();bind();
+ storeInviteFromLocation();createScreens();bind();if(API&&$('setup-api'))$('setup-api').value=API;
  $('signup-email').type='tel';$('signup-email').inputMode='tel';$('signup-email').autocomplete='tel';$('signup-email').placeholder='09XXXXXXXXX';$('signup-email').previousElementSibling.textContent='Mobile number';
  $('signin-email').type='tel';$('signin-email').inputMode='tel';$('signin-email').autocomplete='tel';$('signin-email').placeholder='09XXXXXXXXX';$('signin-email').previousElementSibling.textContent='Mobile number';
  $('signup-email').required=true;$('signin-email').required=true;
  document.querySelector('#signup .legal').textContent='KUYO uses mobile verification to protect your account. We will add the final privacy and consent documents before public launch.';
  const initial=location.hash.replace('#','');
  if(state.token){try{await loadGrades();await refreshFamily();navigate(state.invite?'acceptinvite':'home');}catch(err){if(/auth|token|unauthorized|expired|active/i.test(err.message)){signout();}else{navigate('home');notify('We could not load your family information: '+err.message,true);}}}
- else if(['signin','signup','welcome'].includes(initial))navigate(initial);
+ else if(['signin','signup','welcome','setup'].includes(initial))navigate(initial);
  else if(state.invite)navigate('welcome');else navigate('welcome');
 }
 init();
