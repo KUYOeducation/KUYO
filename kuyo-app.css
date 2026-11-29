@@ -73,3 +73,9 @@
 .overlay .dialog p{font-size:14px;color:var(--muted);line-height:1.5}
 .loading{pointer-events:none;opacity:.65}
 @media(max-width:355px){.view{padding-left:18px;padding-right:18px}.section-title{font-size:25px}}
+
+/* Show Xano's test code directly during developer verification. */
+.test-code-panel{background:#e5f1e5;border:1px solid #bfd9bf;border-radius:17px;padding:15px 18px;margin:9px 0 19px;text-align:center}
+.test-code-panel span{display:block;font-size:10px;color:#457354;font-weight:850;letter-spacing:.1em}
+.test-code-panel strong{display:block;font-size:34px;letter-spacing:.18em;color:#294d3b;line-height:1.55;font-weight:850;font-variant-numeric:tabular-nums}
+.test-code-panel small{display:block;color:#4e755a;font-size:12px;line-height:1.5}
