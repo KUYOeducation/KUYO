@@ -257,17 +257,6 @@ async function createPlan(){
  if(!state.subscription)throw Error('Your plan was created, but could not be loaded. Please reopen the subscription page.');
  await syncPlanChildrenOnView();
 }
-async function addAllSeats(){
- const remaining=state.children.filter(x=>!seatFor(sid(x)));
- let added=0;const failures=[];
- for(const g of remaining){
- try{await request('parent/subscription_child_add',{method:'POST',body:{student_id:sid(g)}});added++;}
- catch(err){failures.push(childName(g)+': '+err.message);}
- }
- await loadFamily();renderSubscription();
- if(failures.length)notice('Some children could not be added: '+failures.join('; '),true);
- else if(added)notice(added===1?'Child added to the family plan.':'Children added to the family plan.');
-}
 async function createInvite(){
  if(!state.subscription)await createPlan();
  const result=await request('parent/subscription_invite',{method:'POST',body:{}});
@@ -293,7 +282,6 @@ async function task(btn){
  },'verify-error');
  if(name==='create-plan')return withBusy(async()=>{await createPlan();renderSubscription();},'global-toast');
  if(name==='add-seat')return withBusy(async()=>{await addOneSeat(Number(btn.dataset.id));},'global-toast');
- if(name==='add-all-seats')return withBusy(addAllSeats,'global-toast');
  if(name==='invite')return withBusy(createInvite,'global-toast');
 }
 async function formSubmit(e){
@@ -327,10 +315,14 @@ async function formSubmit(e){
  const display_name=$('child-name').value.trim(),grade_level_id=Number($('child-grade').value);
  if(!display_name||!grade_level_id)throw Error('Please enter a name and select a grade.');
  const request_key=crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2);
+ const beforeIds=new Set(state.children.map(g=>sid(g)));
  const r=await request('parent/child_add',{method:'POST',body:{display_name,grade_level_id,request_key}});
  if(r?.success===false)throw Error('Your child could not be added.');
  await loadFamily();
- if(state.subscription){const child=state.children.find(g=>childName(g)===display_name&&!seatFor(sid(g)));if(child){try{await addOneSeat(sid(child));}catch{ /* Child is saved; family plan can be reconciled from the subscription screen. */ }}}
+ if(state.subscription){
+   const child=state.children.find(g=>!beforeIds.has(sid(g))&&!seatFor(sid(g)));
+   if(child){try{await addOneSeat(sid(child));}catch{ /* Preserve the saved child; linking can be retried from the subscription screen. */ }}
+ }
  if(state.invite)navigate('acceptinvite');else navigate('home');
  },'child-error');
  if(id==='token-form'){state.invite=$('invite-token').value.trim();sessionStorage.setItem('kuyo_pending_invitation',state.invite);navigate('acceptinvite');return;}
