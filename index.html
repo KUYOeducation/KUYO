@@ -43,6 +43,7 @@
 @media(max-height:740px){.hero{padding-top:5px;padding-bottom:10px;gap:8px}.art{max-width:290px}.hero h1{font-size:30px}.hero p{font-size:14px}.form-wrap{justify-content:flex-start;padding-top:30px}.field{margin-bottom:13px}}
 @media(prefers-reduced-motion:reduce){.view{animation:none}.primary{transition:none}}
 </style>
+<link rel="stylesheet" href="kuyo-app.css">
 </head>
 <body>
 <main class="site">
@@ -130,15 +131,7 @@
 </div><p class="footnote">A familiar place to return to.</p>
 </section>
 </main>
-<script>
-(()=>{'use strict';
-const ids=['welcome','signup','signin'];
-function navigate(id){if(!ids.includes(id))return;for(const key of ids){const section=document.getElementById(key);section.hidden=key!==id;}history.replaceState(null,'','#'+id);window.scrollTo({top:0,behavior:'instant'});}
-document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.go)));
-document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{const field=document.getElementById(button.dataset.password);const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',(visible?'Hide':'Show')+' password');}));
-for(const key of ['signup','signin']){document.getElementById(key+'-form').addEventListener('submit',event=>{event.preventDefault();const notice=document.getElementById(key+'-notice');notice.textContent='This screen is ready for testing, but secure '+(key==='signup'?'registration':'sign-in')+' is not connected yet. Nothing has been submitted or saved.';notice.hidden=false;});}
-const initial=location.hash.slice(1);if(ids.includes(initial))navigate(initial);
-})();
-</script>
+<script src="kuyo-config.js"></script>
+<script src="kuyo-app.js" defer></script>
 </body>
 </html>
