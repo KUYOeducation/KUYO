@@ -41,6 +41,23 @@ async function verificationApi(type,body){
  const err=new Error('The verification endpoint was not found in the configured KUYO Xano API group. Checked /'+routes.join(' and /')+'. Please copy the full API request URL from Xano so we can connect it exactly.');
  err.code='VERIFICATION_ROUTE_NOT_FOUND';err.cause=notFound;throw err;
 }
+function showVerificationCode(data){
+ const value=data?.test_code??data?.verification_code??data?.dev_verification_code??data?.sms_message?.verification_code??data?.sms_result?.test_code??data?.sms_result?.verification_code;
+ const code=value===undefined||value===null?'':String(value).trim();
+ const box=$('verify-test-panel'),display=$('verify-test-code'),input=$('verify-code');
+ if(!box||!display||!input)return;
+ if(/^\d{6}$/.test(code)){
+   display.textContent=code;
+   input.value=code;
+   box.hidden=false;
+   $('verify-code-unavailable').hidden=true;
+ }else{
+   display.textContent='';
+   input.value='';
+   box.hidden=true;
+   $('verify-code-unavailable').hidden=false;
+ }
+}
 function bodyList(data){if(Array.isArray(data))return data;if(Array.isArray(data?.items))return data.items;if(Array.isArray(data?.children))return data.children;if(Array.isArray(data?.records))return data.records;return [];}
 const student=g=>g?g._la_student||g.student||g:{};
 const seatFor=id=>state.seats.find(seat=>Number(seat.student_id)===Number(id));
@@ -114,7 +131,7 @@ function renderInvites(){
  $('invites-body').innerHTML=markup;}
 function createScreens(){
  formview('setup',h().replace('data-go="home"','data-go="welcome"'),'<div class="form-wrap"><p class="kicker">Developer connection</p><h2 class="form-title">Connect KUYO to Xano</h2><p class="intro">Paste the Base URL for your KUYO API group (#53). This is a one-time browser setup for testing.</p><form id="setup-form"><div class="field"><label for="setup-api">KUYO API base URL</label><input type="url" id="setup-api" name="api_base" required placeholder="https://your-host.xano.io/api:YOUR-GROUP-ID"></div><button class="primary" type="submit">Save connection</button></form><div class="subtle-note">Use the KUYO API group URL, not the older curriculum group. This URL is public API routing information, never a private key or token.</div></div>');
- formview('verify',h('<span style="width:41px"></span>').replace('data-go="home"','data-go="signup"'),'<div class="form-wrap"><p class="kicker">One more little step</p><h2 class="form-title">Let’s make sure it’s you.</h2><p class="intro">Enter the verification code for your mobile number. SMS delivery is currently in test mode.</p><p class="helper" id="verify-number"></p><form id="verify-form"><div class="field"><label for="verify-code">Verification code</label><input id="verify-code" type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" required></div><button class="primary" type="submit">Verify & Continue</button></form><div style="margin-top:15px"><button class="secondary" type="button" data-action="resend-code">Request a new code</button></div>'+message('verify-error')+'<p class="helper" style="margin-top:13px">During development, the verification code comes from the simulated SMS output in Xano. Live SMS delivery will be connected later.</p></div>');
+ formview('verify',h('<span style="width:41px"></span>').replace('data-go="home"','data-go="signup"'),'<div class="form-wrap"><p class="kicker">One more little step</p><h2 class="form-title">Let’s make sure it’s you.</h2><p class="intro">Enter the verification code for your mobile number. SMS delivery is currently in test mode.</p><p class="helper" id="verify-number"></p><div class="test-code-panel" id="verify-test-panel" hidden><span>YOUR TEST VERIFICATION CODE</span><strong id="verify-test-code" aria-live="polite"></strong><small>The code is already entered below. Just tap Verify & Continue.</small></div><div class="subtle-note" id="verify-code-unavailable" hidden>KUYO has not received a test code from Xano. The test verification endpoint must return a <code>test_code</code> field before this screen can show it.</div><form id="verify-form"><div class="field"><label for="verify-code">Verification code</label><input id="verify-code" type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" required></div><button class="primary" type="submit">Verify & Continue</button></form><div style="margin-top:15px"><button class="secondary" type="button" data-action="resend-code">Request a new code</button></div>'+message('verify-error')+'<p class="helper" style="margin-top:13px">During testing, KUYO will display and prefill the verification code supplied by Xano. Live SMS delivery will replace this before launch.</p></div>');
  formview('home',h('<button class="icon-btn" type="button" data-go="account" aria-label="My account">⚙</button>',false),'<div id="home-body"></div>');
  formview('childadd',h(),'<div class="form-wrap" style="justify-content:flex-start;padding-top:30px"><p class="kicker">Meet your child</p><h2 class="form-title">Who will be learning with KUYO?</h2><p class="intro">Every child learns a little differently. Let’s get to know yours.</p><form id="child-form"><div class="field"><label for="child-name">Your child’s first name</label><input id="child-name" name="display_name" maxlength="80" autocomplete="off" placeholder="What should KUYO call them?" required></div><div class="field"><label for="grade-level">What grade is your child in?</label><select id="grade-level" name="grade_level_id" required><option value="">Loading grade choices…</option></select></div><button class="primary" type="submit">Add Child</button></form>'+message('child-error')+'<div class="subtle-note">We only need a familiar name and grade to start. Your child’s learning level will be established through their actual work, not assumed from grade alone.</div></div>');
  formview('subscriptions',h(),'<div id="subscription-body"></div>');
@@ -137,7 +154,7 @@ async function handleSubmit(e){
  const data=await api('auth/signup',{method:'POST',body:{full_name,mobile_number,password},auth:false});
  state.mobile=mobile_number;sessionStorage.setItem('kuyo_verification_mobile',mobile_number);$('verify-number').textContent=mobile_number;
  navigate('verify');$('verify-error').hidden=true;
- try{await verificationApi('request',{mobile_number});}
+ try{const verification=await verificationApi('request',{mobile_number});showVerificationCode(verification);}
  catch(error){showError('verify-error',Error('Your account was created, but the verification code was not requested: '+error.message+' Use Request a new code to retry.'));}
  },'signup-notice');
  if(form.id==='signin-form')return callSafe(async()=>{const mobile_number=$('signin-email').value.trim(),password=$('signin-password').value;const data=await api('auth/login',{method:'POST',body:{mobile_number,password},auth:false});const token=data.authToken||data.auth_token||data.token;if(!token)throw Error('Login succeeded but Xano did not return an authentication token.');state.mobile=mobile_number;await startSession(token);},'signin-notice');
@@ -152,7 +169,7 @@ async function handleAction(button){
  if(action==='select-child'){sessionStorage.setItem('kuyo_selected_child',button.dataset.studentId);navigate('learn');return;}
  if(action==='begin-learning'){notify('The learning screen is our next build phase. No trial session has been used.');return;}
  if(action==='copy-invite'){try{await navigator.clipboard.writeText(state.invitationUrl);notify('Invitation link copied.');}catch{notify('Copy the invitation link shown above.',true);}return;}
- if(action==='resend-code'){return callSafe(async()=>{await verificationApi('request',{mobile_number:state.mobile});notify('Verification requested. See Xano simulated SMS output during testing.');},'verify-error');}
+ if(action==='resend-code'){return callSafe(async()=>{const verification=await verificationApi('request',{mobile_number:state.mobile});showVerificationCode(verification);$('verify-error').hidden=true;},'verify-error');}
  if(action==='create-subscription'){return callSafe(async()=>{await api('parent/subscription_create',{method:'POST',body:{}});await refreshFamily();renderSubscription();notify('Family subscription created in pending status.');},'app-alert');}
  if(action==='add-seat'){return callSafe(async()=>{await api('parent/subscription_child_add',{method:'POST',body:{student_id:Number(button.dataset.studentId)}});await refreshFamily();navigate('subscriptions');notify('Child added to your subscription.');},'app-alert');}
  if(action==='generate-invite'){return callSafe(async()=>{const data=await api('parent/subscription_invite',{method:'POST',body:{}});const tok=data.invitation_token;if(!tok)throw Error('The server did not return an invitation token.');state.invitationUrl=location.origin+location.pathname+'#invite='+encodeURIComponent(tok);renderInvites();notify('Invitation created. Copy the link and send it privately.');},'app-alert');}
